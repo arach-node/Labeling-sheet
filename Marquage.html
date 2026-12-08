@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n>Atelier de marquage</title>
+  <link rel="stylesheet" href="app/styles.css">
+  <script defer src="app/langues.js"></script>
+  <script defer src="app/catalogue.js"></script>
+  <script defer src="app/spectres-data.js"></script>
+  <script defer src="app/calcul.js"></script>
+  <script defer src="app/spectres.js"></script>
+  <script defer src="app/word.js"></script>
+  <script defer src="app/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">λ</span>
+        <h1 data-i18n>Atelier de marquage</h1>
+      </div>
+      <div class="topbar-actions">
+        <span class="save-state" id="save-state" aria-live="polite"></span>
+        <button class="button secondary" id="open-settings" type="button" aria-haspopup="dialog" aria-label="Réglages" data-i18n-attrs="aria-label"><span class="settings-icon" aria-hidden="true">⚙</span><span class="settings-label" data-i18n>Réglages</span></button>
+        <button class="button primary" id="export" type="button"><span aria-hidden="true">↓</span><span data-i18n>Exporter Word</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell workspace">
+    <nav class="step-nav" aria-label="Étapes du protocole" data-i18n-attrs="aria-label">
+      <button type="button" data-step="0" aria-controls="marquage"><span class="step-number">1</span> <span data-i18n>Marquage</span></button>
+      <button type="button" data-step="1" aria-controls="reaction"><span class="step-number">2</span> <span data-i18n>Réaction</span></button>
+      <button type="button" data-step="2" aria-controls="fluorescence"><span class="step-number">3</span> <span data-i18n>Fluorophores</span></button>
+      <button type="button" data-step="3" aria-controls="preparation"><span class="step-number">4</span> <span data-i18n>Préparation</span></button>
+    </nav>
+    <noscript><p class="notice notice-error">Activez JavaScript dans le navigateur pour utiliser le programme.</p></noscript>
+
+    <section class="stage" id="marquage" aria-labelledby="titre-marquage">
+      <div class="section-heading">
+        <div>
+          <h2 tabindex="-1" id="titre-marquage" data-i18n>Stratégie de marquage</h2>
+          <p data-i18n>Choisissez comment introduire la fonction réactive ou le marqueur sur votre cible.</p>
+        </div>
+        <button class="button secondary" type="button" data-create="method" data-i18n>+ Ajouter une méthode</button>
+      </div>
+      <div class="choice-layout">
+        <div class="choices" id="method-options"></div>
+        <aside class="panel context-panel" id="method-detail" aria-label="Principe de la méthode" data-i18n-attrs="aria-label"></aside>
+      </div>
+      <div class="panel form-panel">
+        <h3 data-i18n>Échantillon et mise en œuvre</h3>
+        <div class="form-grid">
+          <label><span data-i18n>Nom du protocole</span>
+            <input id="protocol-name" data-field="protocolName" maxlength="160" placeholder="Protocole de marquage" data-i18n-attrs="placeholder">
+          </label>
+          <label><span data-i18n>Échantillon ou cible</span>
+            <input data-field="sample" maxlength="240" placeholder="Identifiant, type d’échantillon, cible…" data-i18n-attrs="placeholder">
+          </label>
+          <label class="wide"><span id="reagent-label">Réactif d’introduction</span>
+            <input data-field="labelingReagent" maxlength="300">
+          </label>
+          <label class="wide"><span data-i18n>Étapes et conditions de marquage</span>
+            <textarea data-field="labelingSteps" rows="3" maxlength="10000" placeholder="Préparation de l’échantillon, introduction du marqueur, lavages…" data-i18n-attrs="placeholder"></textarea>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" id="reaction" aria-labelledby="titre-reaction" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 tabindex="-1" id="titre-reaction" data-i18n>Réaction de conjugaison</h2>
+          <p data-i18n>Identifiez les deux fonctions qui vont relier la cible à la sonde.</p>
+        </div>
+        <button class="button secondary" type="button" data-create="reaction" data-i18n>+ Ajouter une réaction</button>
+      </div>
+      <div class="reaction-layout">
+        <div class="choices" id="reaction-options"></div>
+        <div class="panel reaction-panel" id="reaction-detail"></div>
+      </div>
+      <div class="panel form-panel">
+        <h3 data-i18n>Mise en œuvre de la conjugaison</h3>
+        <div class="form-grid">
+          <label class="wide"><span data-i18n>Étapes et conditions de conjugaison</span>
+            <textarea data-field="reactionSteps" rows="3" maxlength="10000" placeholder="Ordre d’ajout, durée, température, milieu, lavages…" data-i18n-attrs="placeholder"></textarea>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" id="fluorescence" aria-labelledby="titre-fluorescence" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 tabindex="-1" id="titre-fluorescence" data-i18n>Cartographie de fluorescence</h2>
+          <p data-i18n>Superposez les spectres d’excitation et d’émission pour comparer vos sondes.</p>
+        </div>
+        <div class="button-group">
+          <button type="button" class="button secondary" id="open-import" data-i18n>Importer un CSV</button>
+          <button type="button" class="button primary" id="open-dyes" data-i18n>+ Ajouter un fluorophore</button>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-toolbar">
+            <div class="line-key">
+              <span class="line dashed" aria-hidden="true"></span> <span id="chart-ex-label">Excitation</span>
+              <span class="line solid" aria-hidden="true"></span> <span data-i18n>Émission</span>
+              <span id="chart-ab-key" hidden><span class="line mixed" aria-hidden="true"></span> <span data-i18n>Absorption FRET</span></span>
+            </div>
+            <form class="range-form" id="range-form" aria-label="Plage de longueurs d’onde" data-i18n-attrs="aria-label">
+              <label class="sr-only" for="range-min" data-i18n>Minimum en nm</label><input id="range-min" inputmode="decimal" maxlength="8" placeholder="Min.">
+              <span aria-hidden="true">–</span>
+              <label class="sr-only" for="range-max" data-i18n>Maximum en nm</label><input id="range-max" inputmode="decimal" maxlength="8" placeholder="Max.">
+              <span>nm</span>
+              <button type="submit" class="button small chart-button" data-i18n>Appliquer</button>
+              <button type="button" id="range-auto" class="button small chart-button">Auto</button>
+            </form>
+          </div>
+          <p id="range-error" class="range-error" role="alert" data-i18n hidden>Choisissez une plage de 5 nm ou plus entre 100 et 5 000 nm.</p>
+          <div class="chart-wrap" id="chart-wrap">
+            <canvas id="chart" role="img" aria-label="Spectres de fluorescence"></canvas>
+            <div class="chart-cursor" id="chart-cursor" aria-hidden="true" hidden></div>
+            <div class="chart-empty" id="chart-empty" hidden>
+              <p id="chart-empty-message"></p>
+              <button class="button small chart-button" type="button" id="load-example" data-i18n>Comparer un exemple</button>
+            </div>
+            <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+          </div>
+          <p class="chart-footnote">Chaque courbe est normalisée à 100 % à son maximum.</p>
+        </div>
+        <details class="panel legend-panel" id="legend" open>
+          <summary><span class="legend-label" data-i18n>Légende</span> <span id="dye-count"></span></summary>
+          <div id="legend-items"></div>
+        </details>
+      </div>
+      <div class="panel form-panel compare-panel">
+        <div class="compare-header">
+          <h3 data-i18n>Comparer deux fluorophores</h3>
+          <div class="segmented" id="compare-modes" role="group" aria-label="Objectif de la comparaison" data-i18n-attrs="aria-label">
+            <button type="button" data-mode="separation" aria-pressed="true" data-i18n>Séparation des signaux</button>
+            <button type="button" data-mode="fret" aria-pressed="false">FRET</button>
+          </div>
+        </div>
+        <div id="comparison"></div>
+      </div>
+      <div class="panel form-panel">
+        <h3 data-i18n>Acquisition et témoins</h3>
+        <label class="sr-only" for="acquisition" data-i18n>Acquisition et témoins</label>
+        <textarea id="acquisition" data-field="acquisition" rows="3" maxlength="10000" placeholder="Canaux, filtres, réglages d’acquisition et témoins prévus…" data-i18n-attrs="placeholder"></textarea>
+      </div>
+    </section>
+
+    <section class="stage" id="preparation" aria-labelledby="titre-preparation" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 tabindex="-1" id="titre-preparation" data-i18n>Préparation du mélange</h2>
+          <p data-i18n>Calculez les volumes à prélever à partir de vos stocks et de la composition finale.</p>
+        </div>
+      </div>
+      <div class="panel form-panel preparation-panel">
+        <div class="preparation-inputs">
+          <label><span data-i18n>Volume final</span>
+            <span class="input-pair">
+              <input data-field="volume" inputmode="decimal" maxlength="24" placeholder="0">
+              <select aria-label="Unité du volume final" id="volume-unit" data-field="volumeUnit" data-i18n-attrs="aria-label"></select>
+            </span>
+          </label>
+          <label><span data-i18n>Tampon ou diluant</span>
+            <input data-field="diluent" maxlength="120" placeholder="Nom du diluant" data-i18n-attrs="placeholder">
+          </label>
+          <div class="diluent-result">
+            <span data-i18n>Complément de diluant</span>
+            <strong id="diluent-total">—</strong>
+          </div>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tableau des réactifs" data-i18n-attrs="aria-label">
+          <table class="reagent-table">
+            <thead>
+              <tr><th data-i18n>Réactif ou sonde</th><th><span data-i18n>Masse molaire</span> <small>g/mol</small></th><th data-i18n>Concentration stock</th><th data-i18n>Cible dans le mélange</th><th><span data-i18n>À prélever</span> <small>µL</small></th><th data-i18n>Quantité finale</th><th><span class="sr-only" data-i18n>Retirer</span></th></tr>
+            </thead>
+            <tbody id="reagent-rows"></tbody>
+          </table>
+        </div>
+        <div class="table-actions">
+          <button type="button" class="button secondary" id="add-reagent" data-i18n>+ Réactif</button>
+          <button type="button" class="button secondary" id="add-dyes-to-table" data-i18n>+ Fluorophores sélectionnés</button>
+          <button type="button" class="button secondary" id="add-copper-reagents" aria-describedby="copper-defaults-note" data-i18n>+ Réactifs CuAAC</button>
+        </div>
+        <p id="copper-defaults-note" class="preset-note" data-i18n hidden>Les valeurs CuAAC proviennent de Click cell calculator.xlsx et sont modifiables dans le tableau.</p>
+        <p id="calc-status" class="calculation-status" aria-live="polite"></p>
+        <details class="calc-help">
+          <summary data-i18n>Unités et calculs</summary>
+          <p data-i18n>Vous pouvez saisir une concentration, une quantité de matière, une masse ou un volume direct dans la colonne « Cible ». La masse molaire est nécessaire pour passer d’une unité massique à une unité molaire.</p>
+          <p><span data-i18n>Pour une concentration cible, le volume de stock est calculé par</span> C<sub data-i18n>finale</sub> × V<sub>final</sub> / C<sub>stock</sub>. <span data-i18n>Le complément de diluant est calculé sur les volumes avant arrondi.</span></p>
+        </details>
+      </div>
+      <div class="panel form-panel">
+        <h3 data-i18n>Ordre de préparation</h3>
+        <label class="sr-only" for="preparation-steps" data-i18n>Ordre de préparation</label>
+        <textarea id="preparation-steps" data-field="preparationSteps" rows="3" maxlength="10000" placeholder="Consignez la préparation du mélange et les consignes utiles à la paillasse…" data-i18n-attrs="placeholder"></textarea>
+      </div>
+    </section>
+
+    <footer class="stage-footer">
+      <button type="button" class="button secondary" id="back" data-i18n>← Retour</button>
+      <button type="button" class="button primary" id="next"></button>
+    </footer>
+    <p class="notice" id="app-message" role="status" hidden></p>
+  </main>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading">
+      <h2 id="settings-title" data-i18n>Réglages</h2>
+      <button type="button" class="button icon close" data-close aria-label="Fermer" data-i18n-attrs="aria-label">×</button>
+    </div>
+    <label><span data-i18n>Langue</span>
+      <select id="language">
+        <option value="fr" lang="fr">Français</option>
+        <option value="en" lang="en">English</option>
+      </select>
+    </label>
+    <p class="dialog-note" data-i18n>Le document Word utilise aussi la langue sélectionnée.</p>
+    <div class="dialog-actions">
+      <button class="button secondary" type="button" id="open-guide" aria-haspopup="dialog" data-i18n>Guide de démarrage</button>
+      <button class="button primary" type="button" data-close data-i18n>Terminé</button>
+    </div>
+  </dialog>
+
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <div class="dialog-heading">
+      <h2 id="guide-title" data-i18n>Guide de démarrage</h2>
+      <button type="button" class="button icon close" data-close aria-label="Fermer" data-i18n-attrs="aria-label">×</button>
+    </div>
+    <ol class="guide-steps">
+      <li><strong data-i18n>Marquage</strong><p data-i18n>Choisissez une méthode et décrivez l’échantillon et les conditions de marquage.</p></li>
+      <li><strong data-i18n>Réaction</strong><p data-i18n>Sélectionnez la fonction sur la cible pour identifier celle de la sonde.</p></li>
+      <li><strong data-i18n>Fluorophores</strong><p data-i18n>Ajoutez des sondes ou chargez l’exemple pour essayer la carte et la légende.</p></li>
+      <li><strong data-i18n>Préparation</strong><p data-i18n>Indiquez le volume final et ajoutez vos réactifs. Le tableau calcule les volumes de stock à prélever.</p></li>
+    </ol>
+    <p class="dialog-note" data-i18n>Utilisez Exporter Word pour récupérer les quatre sections dans un document modifiable.</p>
+    <div class="dialog-actions">
+      <button class="button primary" type="button" data-close data-i18n>Continuer</button>
+    </div>
+  </dialog>
+
+  <dialog id="custom-dialog" aria-labelledby="custom-title">
+    <form id="custom-form">
+      <div class="dialog-heading">
+        <h2 id="custom-title"></h2>
+        <button type="button" class="button icon close" data-close aria-label="Fermer" data-i18n-attrs="aria-label">×</button>
+      </div>
+      <label><span data-i18n>Nom</span><input name="name" required maxlength="100"></label>
+      <label><span data-i18n>Principe</span><textarea name="description" rows="4" required maxlength="1000"></textarea></label>
+      <div id="custom-reaction-fields" class="form-grid" hidden>
+        <label><span data-i18n>Premier partenaire</span><input name="a" maxlength="100"></label>
+        <label><span data-i18n>Second partenaire</span><input name="b" maxlength="100"></label>
+        <label><span data-i18n>Produit</span><input name="product" maxlength="100"></label>
+        <label><span data-i18n>Indication au-dessus de la flèche</span><input name="arrow" maxlength="100"></label>
+      </div>
+      <label><span data-i18n>Référence (URL, facultatif)</span><input name="source" type="url" maxlength="300"></label>
+      <p class="notice notice-error" id="custom-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close data-i18n>Annuler</button>
+        <button type="submit" class="button primary" data-i18n>Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dyes-dialog" aria-labelledby="dyes-title">
+    <div class="dialog-heading">
+      <h2 id="dyes-title" data-i18n>Catalogue de fluorophores</h2>
+      <button type="button" class="button icon close" data-close aria-label="Fermer" data-i18n-attrs="aria-label">×</button>
+    </div>
+    <label><span data-i18n>Rechercher par nom</span><input type="search" id="dye-search" placeholder="Alexa Fluor, TAMRA, Cy5…" autocomplete="off"></label>
+    <div class="catalog-list" id="dye-catalog"></div>
+    <p class="dialog-note"><span data-i18n>Les formes conjuguées peuvent déplacer les spectres. Vérifiez le dérivé exact utilisé pour le marquage.</span> <a href="https://www.fpbase.org/spectra/" target="_blank" rel="noopener noreferrer" data-i18n>Catalogue de référence FPbase</a></p>
+  </dialog>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form id="import-form">
+      <div class="dialog-heading">
+        <h2 id="import-title" data-i18n>Importer des spectres</h2>
+        <button type="button" class="button icon close" data-close aria-label="Fermer" data-i18n-attrs="aria-label">×</button>
+      </div>
+      <p class="dialog-note" data-i18n>Utilisez trois colonnes séparées par des points-virgules, des virgules ou des tabulations. Indiquez la longueur d’onde en nm et les intensités positives ou nulles.</p>
+      <div class="sample-format"><code>nm;excitation;emission</code><button class="button small secondary" id="csv-template" type="button" data-i18n>Modèle CSV ↓</button></div>
+      <label><span data-i18n>Nom du fluorophore ou du dérivé</span><input name="name" required maxlength="100"></label>
+      <label><span data-i18n>Fichier CSV</span><input name="file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values" required></label>
+      <label><span data-i18n>Source ou conditions de mesure (facultatif)</span><input name="source" maxlength="300"></label>
+      <p class="notice notice-error" id="import-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close data-i18n>Annuler</button>
+        <button type="submit" class="button primary" data-i18n>Importer</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
